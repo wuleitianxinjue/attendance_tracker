@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>考勤工时记录 · 纯本地单文件版 · 作息可配置·休息可开关·默认作息修复</title>
+<!--
+  考勤工时记录 (Attendance & Worktime Tracker)
+  版本：v1.1.1  |  许可证：MIT
+  特点：纯前端单文件 · 零依赖 · 零后端 · 数据仅存本地浏览器(localStorage)
+  打开即用：双击本文件即可在浏览器运行，无需安装、无需联网、无需注册。
+  源码：https://github.com/yourname/attendance-local  (请替换为你的仓库地址)
+-->
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f4f6f9; color: #1f2937; line-height: 1.5; padding-bottom: 40px;
+  }
+  header {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff; padding: 18px 16px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.1);
+  }
+  header h1 { font-size: 19px; font-weight: 600; }
+  header p { font-size: 12px; opacity: .85; margin-top: 4px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 12px; }
+  .tabs {
+    display: flex; background: #fff; margin: 12px 0; border-radius: 10px;
+    overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  .tabs button { flex: 1; padding: 12px 4px; border: none; background: #fff; font-size: 14px; color: #6b7280; cursor: pointer; transition: .2s; }
+  .tabs button.active { background: #2563eb; color: #fff; font-weight: 600; }
+  .card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); margin-bottom: 12px; }
+  .card h2 { font-size: 15px; margin-bottom: 12px; color: #111827; }
+  label { display: block; font-size: 13px; color: #374151; margin: 8px 0 4px; }
+  input, select { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 7px; font-size: 14px; background: #fff; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; }
+  .btn { display: inline-block; padding: 10px 16px; border: none; border-radius: 7px; font-size: 14px; cursor: pointer; transition: .2s; margin-top: 12px; }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-ghost { background: #eef2f7; color: #374151; margin-left: 8px; }
+  .btn-danger { background: #ef4444; color: #fff; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; margin: 0; }
+  .hint { font-size: 12px; color: #9ca3af; margin-top: 6px; }
+  .shift-group { display: flex; gap: 8px; margin: 8px 0; }
+  .shift-group label { flex: 1; text-align: center; padding: 9px; margin: 0; border: 1px solid #d1d5db; border-radius: 7px; cursor: pointer; font-size: 13px; }
+  .shift-group input { display: none; }
+  .shift-group input:checked + span { color: #2563eb; font-weight: 600; }
+  .shift-group label:has(input:checked) { border-color: #2563eb; background: #eff6ff; }
+  .time-picker { display: flex; align-items: center; gap: 4px; }
+  .time-picker select { flex: 1; text-align: center; padding: 9px 4px; }
+  .tp-colon { color: #6b7280; font-weight: 600; }
+  .tp-next { font-size: 11px; color: #6366f1; background: #eef2ff; border-radius: 4px; padding: 3px 5px; white-space: nowrap; font-weight: 600; }
+  .tp-next.off { display: none; }
+  .path-box { display: flex; gap: 6px; align-items: center; }
+  .path-box input { flex: 1; font-size: 12px; }
+  /* 密码显示/隐藏 */
+  .pass-box { display: flex; gap: 6px; align-items: center; }
+  .pass-box input { flex: 1; padding-right: 8px; }
+  .pass-toggle {
+    flex: 0 0 auto; width: 40px; height: 36px; line-height: 1;
+    border: 1px solid #d1d5db; background: #fff; border-radius: 7px;
+    cursor: pointer; font-size: 16px; color: #6b7280; user-select: none;
+    display: flex; align-items: center; justify-content: center; transition: .15s;
+  }
+  .pass-toggle:hover { background: #f3f4f6; }
+  .pass-toggle.on { background: #eff6ff; border-color: #2563eb; color: #2563eb; }
+  .quick-btns { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 2px; }
+  .quick-btns button { font-size: 12px; padding: 5px 9px; border: 1px solid #d1d5db; background: #fff; border-radius: 6px; cursor: pointer; color: #374151; }
+  .quick-btns button:hover { background: #f3f4f6; }
+  .preview { background: #f0f9ff; border: 1px dashed #7dd3fc; border-radius: 7px; padding: 10px; font-size: 12px; color: #075985; margin-top: 10px; }
+  .preview b { color: #0369a1; }
+  /* 日历 */
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .cal-head span { font-size: 16px; font-weight: 600; }
+  .cal-head button { background: #eef2f7; border: none; width: 32px; height: 32px; border-radius: 7px; cursor: pointer; font-size: 16px; color: #374151; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 5px; }
+  .cal-grid .wd { text-align: center; font-size: 12px; color: #9ca3af; padding: 4px 0; }
+  .cal-cell { min-height: 60px; border: 1px solid #eef1f5; border-radius: 7px; padding: 5px; font-size: 12px; cursor: pointer; position: relative; background: #fafbfc; }
+  .cal-cell.empty { background: transparent; border: none; cursor: default; }
+  .cal-cell .d { font-weight: 600; color: #374151; }
+  .cal-cell.has { background: #eff6ff; border-color: #bfdbfe; }
+  .cal-cell .tag { display: inline-block; margin-top: 3px; margin-right: 2px; padding: 1px 5px; border-radius: 4px; font-size: 10px; color: #fff; }
+  .tag.day { background: #f59e0b; }
+  .tag.night { background: #6366f1; }
+  .cal-cell .ot { font-size: 10px; color: #ef4444; margin-top: 2px; }
+  .cal-cell .hol { position: absolute; top: 4px; right: 4px; font-size: 9px; color: #dc2626; }
+  /* 统计 */
+  .stat-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 12px 0; }
+  .stat-box { background: #f8fafc; border-radius: 8px; padding: 12px; text-align: center; }
+  .stat-box .num { font-size: 22px; font-weight: 700; color: #2563eb; }
+  .stat-box .lb { font-size: 12px; color: #6b7280; margin-top: 3px; }
+  .ot-type-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 12px 0; }
+  .ot-type-grid .stat-box .num { font-size: 20px; }
+  .ot-type-grid .normal .num { color: #0891b2; }
+  .ot-type-grid .weekend .num { color: #d97706; }
+  .ot-type-grid .holiday .num { color: #dc2626; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+  th, td { border: 1px solid #e5e7eb; padding: 6px 4px; text-align: center; }
+  th { background: #f3f4f6; font-weight: 600; }
+  .rec-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #f1f3f5; font-size: 13px; }
+  .rec-item .info { flex: 1; }
+  .rec-item .info b { color: #2563eb; }
+  .rec-item .ops button { margin-left: 6px; }
+  .badge { font-size: 10px; padding: 1px 6px; border-radius: 4px; color: #fff; }
+  .empty-tip { text-align: center; color: #9ca3af; font-size: 13px; padding: 20px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+  .toolbar .btn { margin-top: 0; }
+  details { margin-top: 10px; }
+  summary { font-size: 13px; color: #2563eb; cursor: pointer; padding: 6px 0; }
+  .hol-list { font-size: 12px; color: #374151; }
+  .hol-list .hol-row { display: flex; gap: 6px; align-items: center; margin: 5px 0; }
+  .hol-list .hol-row input[type=date] { flex: 1; }
+  .hol-list .hol-row button { background: #ef4444; color: #fff; border: none; border-radius: 5px; padding: 4px 8px; cursor: pointer; font-size: 12px; }
+  .cb-bar { height: 6px; background: #eef1f5; border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  .cb-bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg,#22c55e,#16a34a); transition: width .3s; }
+  .switchline { display:flex; align-items:center; gap:8px; font-size:13px; color:#374151; margin-top:8px; }
+  .switchline input { width:auto; }</style>
+</head>
+<body>
+<header>
+  <h1>我的考勤记录</h1>
+  <p>录入 · 查询统计 · 日历 · 导出Excel ｜ 加班类型自动识别 ｜ 纯本地 · 数据不上云</p>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <button class="active" data-tab="entry">录入</button>
+    <button data-tab="calendar">日历</button>
+    <button data-tab="query">查询统计</button>
+    <button data-tab="settings">设置</button>
+  </div>
+
+  <!-- 录入 -->
+  <div id="entry" class="panel">
+    <div class="card">
+      <h2>录入考勤</h2>
+      <label>姓名（可留空，默认"我"）</label>
+      <input id="f_name" placeholder="你的名字，用于导出对考勤">
+      <label>日期</label>
+      <input id="f_date" type="date" onchange="calcPreview()">
+      <label>班次</label>
+      <div class="shift-group">
+        <label><input type="radio" name="shift" value="白班" checked onchange="onShiftChange()"><span>🌞 白班</span></label>
+        <label><input type="radio" name="shift" value="夜班" onchange="onShiftChange()"><span>🌙 夜班</span></label>
+      </div>
+      <div class="row">
+        <div>
+          <label>上班时间</label>
+          <div class="time-picker">
+            <select id="f_in_h" onchange="syncTime('f_in');calcPreview()"></select>
+            <span class="tp-colon">:</span>
+            <select id="f_in_m" onchange="syncTime('f_in');calcPreview()"></select>
+            <span class="tp-next off" id="f_in_next">次日</span>
+          </div>
+          <input id="f_in" type="hidden">
+        </div>
+        <div>
+          <label>下班时间</label>
+          <div class="time-picker">
+            <select id="f_out_h" onchange="syncTime('f_out');calcPreview()"></select>
+            <span class="tp-colon">:</span>
+            <select id="f_out_m" onchange="syncTime('f_out');calcPreview()"></select>
+            <span class="tp-next off" id="f_out_next">次日</span>
+          </div>
+          <input id="f_out" type="hidden">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>加班时长（小时，可手填覆盖）</label>
+          <input id="f_ot" type="number" step="0.5" min="0" placeholder="留空则按规则自动算">
+        </div>
+        <div>
+          <label>备注</label>
+          <input id="f_note" placeholder="如：调休 / 请假 / 外出">
+        </div>
+      </div>
+      <div class="quick-btns" id="quickBtns"></div>
+      <div class="preview" id="previewBox">填写上下班时间后，这里自动预览计算结果</div>
+      <p class="hint" id="ruleHint">每天休息2次各1h（均不计工时）：白班 12:00-13:00、17:30-18:00；夜班 次日0:00-1:00、次日5:30-6:00。正常班 8:30-17:30 / 20:30-次日5:30 各扣班中休息=8h；白班18:00后、夜班次日6:00后算加班。周末/节假日全天工时计为加班（休息同样扣除）。可在“设置 → 作息与班次设置”修改。</p>
+      <button class="btn btn-primary" onclick="saveRecord()">保存记录</button>
+      <button class="btn btn-ghost" onclick="resetForm()">清空</button>
+    </div>
+
+    <div class="card">
+      <h2>最近记录</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <span class="hint">点"编辑"可修改，点"删"删除</span>
+        <div class="toolbar">
+          <button class="btn btn-ghost btn-sm" onclick="exportAllData()">导出全部数据(备份)</button>
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('importFile').click()">导入数据</button>
+          <input id="importFile" type="file" accept=".json,.csv" style="display:none" onchange="importData(event)">
+        </div>
+      </div>
+      <div id="recentList"></div>
+      <details>
+        <summary>导入说明</summary>
+        <p class="hint" style="line-height:1.8">
+          · <b>JSON 备份</b>（本工具"导出全部数据"产生的文件）：导入后完整恢复全部考勤记录 + 节假日设置，用于<b>多设备迁移/同步</b>。<br>
+          · <b>CSV 文件</b>（本工具"导出Excel"产生的文件）：按姓名+日期+班次匹配，<b>已存在则更新、不存在则新增</b>，适合从 Excel 补录。<br>
+          · 导入前建议先"导出全部数据"备份一份，避免误操作。
+        </p>
+      </details>
+    </div>
+  </div>
+
+  <!-- 日历 -->
+  <div id="calendar" class="panel" style="display:none">
+    <div class="card">
+      <div class="cal-head">
+        <button onclick="changeMonth(-1)">‹</button>
+        <span id="calTitle"></span>
+        <button onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <p class="hint">点击有记录的日期可编辑/删除。🌞白班 🌙夜班，红色为加班时长，右上角"节"为节假日。周末列底色偏灰。</p>
+    </div>
+  </div>
+
+  <!-- 查询统计 -->
+  <div id="query" class="panel" style="display:none">
+    <div class="card">
+      <h2>查询统计</h2>
+      <label>统计方式</label>
+      <select id="q_mode" onchange="onModeChange()">
+        <option value="month">按月份</option>
+        <option value="range">按时间段</option>
+      </select>
+      <div id="q_monthBox">
+        <label>选择月份</label>
+        <input id="q_month" type="month">
+      </div>
+      <div id="q_rangeBox" style="display:none">
+        <div class="row">
+          <div><label>开始日期</label><input id="q_start" type="date"></div>
+          <div><label>结束日期</label><input id="q_end" type="date"></div>
+        </div>
+      </div>
+      <label>姓名筛选（留空=全部）</label>
+      <input id="q_name" placeholder="按姓名过滤">
+      <button class="btn btn-primary" onclick="runQuery()">统计</button>
+      <button class="btn btn-ghost" onclick="exportExcel()">导出 Excel</button>
+    </div>
+
+    <div class="card" id="statCard" style="display:none">
+      <h2>统计结果</h2>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="num" id="s_days">0</div><div class="lb">出勤天数</div></div>
+        <div class="stat-box"><div class="num" id="s_day">0</div><div class="lb">白班天数</div></div>
+        <div class="stat-box"><div class="num" id="s_night">0</div><div class="lb">夜班天数</div></div>
+        <div class="stat-box"><div class="num" id="s_ot">0</div><div class="lb">累计加班(h)</div></div>
+        <div class="stat-box"><div class="num" id="s_net">0</div><div class="lb">净工时(h)</div></div>
+        <div class="stat-box"><div class="num" id="s_std">0</div><div class="lb">标准工时(h)</div></div>
+      </div>
+      <h2 style="margin-top:8px">加班分类汇总</h2>
+      <div class="ot-type-grid">
+        <div class="stat-box normal"><div class="num" id="s_ot_normal">0</div><div class="lb">平时加班(h)</div></div>
+        <div class="stat-box weekend"><div class="num" id="s_ot_weekend">0</div><div class="lb">周末加班(h)</div></div>
+        <div class="stat-box holiday"><div class="num" id="s_ot_holiday">0</div><div class="lb">节假日加班(h)</div></div>
+      </div>
+      <div id="statTableWrap"></div>
+    </div>
+  </div>
+
+  <!-- 设置：节假日 -->
+  <div id="settings" class="panel" style="display:none">
+    <div class="card">
+      <h2>作息与班次设置</h2>
+      <p class="hint" style="margin-bottom:10px">在这里定义你们公司的<b>上下班时间、加班起算点、两段班中休息</b>。修改后立即对新增与重新计算的记录生效（已保存记录如需按新规则刷新，可编辑后重新保存）。时间跨到次日按“次日”处理（如夜班下班 05:30）。</p>
+      <div id="shiftCfgBox"></div>
+      <div style="margin-top:6px">
+        <button class="btn btn-primary" onclick="saveShiftCfgFromUI()">保存作息设置</button>
+        <button class="btn btn-ghost" onclick="resetShiftCfgUI()">恢复默认</button>
+      </div>
+      <p class="hint" style="margin-top:8px">默认：白班 8:30–17:30（加班起算18:00，休息12:00–13:00、17:30–18:00）；夜班 20:30–次日5:30（加班起算次日6:00，休息次日0:00–1:00、次日5:30–6:00）。</p>
+    </div>
+    <div class="card">
+      <h2>节假日设置</h2>
+      <p class="hint" style="margin-bottom:8px">在这里维护法定节假日日期。标记为节假日后，当天上班的工时（含正常8h）全部计为<b style="color:#dc2626">节假日加班</b>，优先级高于周末。周末无需添加，系统按日历自动识别。</p>
+      <div class="row">
+        <div><label>添加节假日日期</label><input id="hol_date" type="date"></div>
+        <div style="flex:2"><label>名称（可选，如：元旦）</label><input id="hol_name" placeholder="节假日名称"></div>
+      </div>
+      <button class="btn btn-primary" onclick="addHoliday()">添加</button>
+      <div style="margin-top:14px">
+        <label>已设置的节假日：</label>
+        <div id="holList" class="hol-list"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>数据备份与恢复（多设备同步）</h2>
+      <p class="hint" style="margin-bottom:8px">数据默认存在<b>本设备浏览器</b>里，不会自动跨设备。换设备/多设备用时：在旧设备<b>导出全部数据</b>得到一个 JSON 文件，传到新设备后<b>导入</b>即可完整迁移（含考勤记录 + 节假日设置）。</p>
+      <button class="btn btn-primary" onclick="exportAllData()">导出全部数据(JSON)</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('importFile2').click()">导入数据</button>
+      <input id="importFile2" type="file" accept=".json,.csv" style="display:none" onchange="importData(event)">
+      <details>
+        <summary>导入说明</summary>
+        <p class="hint" style="line-height:1.8">
+          · <b>JSON 备份</b>：完整恢复全部记录 + 节假日（多设备迁移用）。可选"覆盖"或"合并"。<br>
+          · <b>CSV 文件</b>：按姓名+日期+班次匹配，已存在则更新、不存在则新增。
+        </p>
+      </details>
+    </div>
+
+</div>
+
+<script>
+/* ============ 工时/加班计算规则 ============ */
+const STD_HOURS = 8;
+function parseTime(s){ if(!s) return null; const [h,m]=s.split(':').map(Number); return h*60+m; }
+function fmtTime(mins){ mins=((mins%1440)+1440)%1440; const h=Math.floor(mins/60), m=mins%60; return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'); }
+function isWeekend(dateStr){ const d=new Date(dateStr+'T00:00:00'); const w=d.getDay(); return w===0||w===6; }
+function isHoliday(dateStr){ return loadHolidays().some(h=>h.date===dateStr); }
+// 时间基准（分钟，跨天用>1440表示次日）
+// 每天休息 2 次，各 1 小时，均不计入任何工时。默认（可被“设置-作息与班次”覆盖）：
+//   白班：班中休息 12:00-13:00；下班前休息 17:30-18:00
+//         正常班 8:30-17:30（扣班中12:00-13:00）= 8h；18:00 后算加班
+//   夜班：班中休息 次日0:00-1:00；下班前休息 次日5:30-6:00
+//         正常班 20:30-次日5:30（扣班中0:00-1:00）= 8h；次日6:00 后算加班
+
+/* ---- 作息配置：默认 + 用户自定义（存 localStorage，兼容旧版键名）---- */
+const CFG_KEY='my_attendance_shiftcfg_v1';
+const CFG_VER=2;   // ★配置结构版本：升级时自动丢弃不兼容的旧脏数据（修“默认变0点/0点30”）
+const SHIFT_DEFAULT_TIME={ '白班':{in:'08:30',out:'17:30'}, '夜班':{in:'20:30',out:'05:30'} };
+// 默认作息（分钟，跨天>1440）。字段：上班/下班/加班起算 + 两段休息(s起 e止, on是否启用)
+const DEFAULT_SHIFT_CFG={
+  '白班': { workStart:510,  workEnd:1050, otStart:1080,
+            rests:[{s:720,e:780,on:true},{s:1050,e:1080,on:true}] },   // 12:00-13:00, 17:30-18:00
+  '夜班': { workStart:1230, workEnd:1770, otStart:1800,
+            rests:[{s:1440,e:1500,on:true},{s:1770,e:1800,on:true}] } // 次日0:00-1:00, 次日5:30-6:00
+};
+// 关键时间字段合法性校验。
+// 上下班/加班起算：必须是“整点或半点”(%60∈{0,30})，且落在合理区间——
+//   这样旧版把“小时”误存成分钟(如30/0)的脏值会被识别为非法并回退默认。
+// 休息段：允许跨天、允许0点(0..2879)，同样要求半点对齐。
+function _sane(v, def, max){
+  const n=Number(v);
+  if(!isFinite(n)||n<0||n>max) return def;
+  if(n%60!==0 && n%60!==30) return def;   // 非整点/半点 → 脏值，回退
+  return n;
+}
+// 上下班/加班起算额外校验：
+//   - 夜班下班等跨天值用 >=1440 表示（如1770=次日5:30），归一到当天比对
+//   - 归一后若落在 0点档(0..59，即00:00~00:59) → 视为“小时被误存成分钟”的脏值，回退
+//   - 正常上下班/加班起算绝不会落在 00:xx，故该规则安全
+function _saneKey(v, def){
+  const n=_sane(v, def, 2879);          // 允许跨天(夜班下班可达2879)
+  if(n===null||n===undefined) return def;
+  const dayMin = n % 1440;              // 归一到当天
+  if(dayMin < 60) return def;           // 00:00~00:59 → 脏值（含0点与00:30）
+  return n;
+}
+function loadShiftCfg(){
+  let u={}, ver=0;
+  try{ const raw=JSON.parse(localStorage.getItem(CFG_KEY)||'null');
+       if(raw && typeof raw==='object'){ u=raw._data&&typeof raw._data==='object'? raw._data : raw; ver=Number(raw._ver)||0; } }
+  catch(e){ u={}; ver=0; }
+  // ★版本不匹配（旧脏结构）→ 丢弃，直接用默认，避免“小时被当分钟”导致0点
+  if(ver<CFG_VER){ u={}; }
+  // 兼容更旧键名 my_shift_config_v1（仅当新键不存在时迁移一次）
+  if(ver<CFG_VER){
+    try{ const old=JSON.parse(localStorage.getItem('my_shift_config_v1')||'null');
+      if(old && old['白班']){ u=old; } }catch(e){}
+  }
+  const out={};
+  ['白班','夜班'].forEach(k=>{
+    const d=DEFAULT_SHIFT_CFG[k], o=(u&&u[k])||{};
+    out[k]={
+      workStart: _saneKey(o.workStart, d.workStart),
+      workEnd:   _saneKey(o.workEnd,   d.workEnd),
+      otStart:   _saneKey(o.otStart,   d.otStart),
+      rests: [
+        { s:_sane(o.rests&&o.rests[0]&&o.rests[0].s, d.rests[0].s, 2879),
+          e:_sane(o.rests&&o.rests[0]&&o.rests[0].e, d.rests[0].e, 2879),
+          on:(o.rests&&o.rests[0]&&typeof o.rests[0].on==='boolean')? o.rests[0].on : d.rests[0].on },
+        { s:_sane(o.rests&&o.rests[1]&&o.rests[1].s, d.rests[1].s, 2879),
+          e:_sane(o.rests&&o.rests[1]&&o.rests[1].e, d.rests[1].e, 2879),
+          on:(o.rests&&o.rests[1]&&typeof o.rests[1].on==='boolean')? o.rests[1].on : d.rests[1].on }
+      ]
+    };
+  });
+  return out;
+}
+function numOr(v,def){ const n=Number(v); return isFinite(n)? n : def; }
+function saveShiftCfg(cfg){ try{ localStorage.setItem(CFG_KEY, JSON.stringify({_ver:CFG_VER,_data:cfg})); }catch(e){} }
+function resetShiftCfg(){ try{ localStorage.removeItem(CFG_KEY); }catch(e){} }
+// 运行时配置（每次读取，保证设置改动即时生效）
+let SHIFT = loadShiftCfg();
+function refreshShiftCfg(){ SHIFT = loadShiftCfg(); }
+function r2(n){ return Math.max(0, Math.round(n*100)/100); }
+// 计算某段 [start,end] 与休息区间的重叠分钟数（休息区间用跨天基准）
+// 仅统计启用(on!==false)的休息段：未勾选的休息段不参与扣时
+function restOverlap(start, end, rests){
+  let m=0;
+  for(const r of rests){ if(r && r.on===false) continue; m += Math.max(0, Math.min(end,r.e) - Math.max(start,r.s)); }
+  return m;
+}
+
+// 计算单条记录：返回 {otType, normalHours, otHours, netHours}
+// inT/outT 为 clock 值。夜班下班按次日处理（+1440）
+function computeRecord(dateStr, shift, inT, outT, manualOT){
+  const cfg = SHIFT[shift];
+  let a = parseTime(inT), b = parseTime(outT);
+  const hol = isHoliday(dateStr);
+  const wk = isWeekend(dateStr);
+  const fullDay = hol || wk;   // 周末/节假日：全天按加班
+  let normalHours = 0, otHours = 0;
+
+  if(a!==null && b!==null){
+    // 统一到连续时间轴；夜班下班在清晨，视为次日
+    let start = a, end = b;
+    if(end <= start) end += 1440; // 跨天
+    const ws = cfg.workStart, we = cfg.workEnd, otStart = cfg.otStart;
+    if(fullDay){
+      // 全天算加班：总跨度 - 全部休息(2段各1h，落在区间内的部分)
+      const span = end - start;
+      const restM = restOverlap(start, end, cfg.rests);
+      otHours = span/60 - restM/60;
+    } else {
+      // 平时：正常班时段内的计正常工时（扣落在正常段内的休息）
+      const nStart = Math.max(start, ws);
+      const nEnd = Math.min(end, we);
+      let nm = Math.max(0, nEnd - nStart);
+      nm -= restOverlap(nStart, nEnd, cfg.rests);
+      normalHours = nm/60;
+      // 加班：otStart 之后（其间的下班前休息段也一并扣除）
+      const oStart = Math.max(start, otStart);
+      const oEnd = Math.max(end, otStart);
+      let om = Math.max(0, oEnd - oStart);
+      om -= restOverlap(oStart, oEnd, cfg.rests);
+      otHours = om/60;
+    }
+  }
+  normalHours = r2(normalHours);
+  otHours = r2(otHours);
+  // 手动覆盖加班（仅覆盖加班时长，不改变类型判断）
+  let manual = (manualOT!=='' && manualOT!==null && !isNaN(manualOT)) ? Number(manualOT) : null;
+  let finalOT = manual!==null ? r2(manual) : otHours;
+  const otType = hol ? '节假日加班' : (wk ? '周末加班' : (finalOT>0 ? '平时加班' : ''));
+  const netHours = r2(normalHours + finalOT);
+  return { otType, normalHours, otHours:finalOT, autoOT:otHours, netHours, isHol:hol, isWk:wk };
+}
+/* ============ 数据层 ============ */
+const KEY = 'my_attendance_records_v1';
+const HOL_KEY = 'my_attendance_holidays_v1';
+function loadAll(){
+  let arr;
+  try{ arr = JSON.parse(localStorage.getItem(KEY) || '[]'); }
+  catch(e){ console.warn('考勤数据解析失败，已按空处理', e); return []; }
+  if(!Array.isArray(arr)) return [];
+  /* ★ 读取时统一修补：把 undefined/字符串工时补成合法数字；
+     缺工时但有上下班时间的，按现行规则自动重算（修“加班逻辑失效”） */
+  let fixed = false;
+  const out = arr.map(r=>{
+    if(!r || typeof r!=='object') return r;
+    if(hoursMissing(r)){
+      const n = repairRecord(r);   // 先补算（内部先判缺失再归一化）
+      fixed = true;
+      return n;
+    }
+    const n = normalizeRecord(r);
+    if(n.normal!==r.normal || n.ot!==r.ot || n.net!==r.net || n.otType!==(r.otType||'')) fixed = true;
+    return n;
+  });
+  if(fixed){ try{ localStorage.setItem(KEY, JSON.stringify(out)); }catch(e){} }
+  return out;
+}
+function saveAll(arr){
+  localStorage.setItem(KEY, JSON.stringify(arr));
+}
+function loadHolidays(){ return JSON.parse(localStorage.getItem(HOL_KEY) || '[]'); }
+function saveHolidays(arr){ localStorage.setItem(HOL_KEY, JSON.stringify(arr)); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+
+/* ============ 录入 ============ */
+/* 时间选择：小时下拉 + 分钟下拉(仅00/30)，合并值写入隐藏input(f_in/f_out)，兼容原有 .value 取值 */
+function initTimePickers(){
+  const hOpt = (sel)=>{ for(let h=0;h<24;h++){ const v=String(h).padStart(2,'0'); sel.insertAdjacentHTML('beforeend',`<option value="${v}">${v}</option>`);} };
+  const mOpt = (sel)=>{ ['00','30'].forEach(m=> sel.insertAdjacentHTML('beforeend',`<option value="${m}">${m}</option>`)); };
+  [['f_in_h','f_in_m'],['f_out_h','f_out_m']].forEach(([h,m])=>{
+    const hs=document.getElementById(h), ms=document.getElementById(m);
+    if(!hs||!ms||hs.options.length) return;
+    hOpt(hs); mOpt(ms);
+  });
+}
+function syncTime(base){
+  const h=document.getElementById(base+'_h').value, m=document.getElementById(base+'_m').value;
+  document.getElementById(base).value = (h&&m) ? `${h}:${m}` : '';
+  // 分钟为30时，24小时制的整点下拉会显示成下一小时，这里修正显示
+  if(base==='f_out'||base==='f_in') updateNextTag(base);
+}
+/* 班次默认时间：默认跟随作息配置(workStart/workEnd)，可被用户“上下班默认”覆盖 */
+function shiftDefaultTime(){
+  const c=loadShiftCfg();
+  return {
+    '白班':{ in:fmtTime(c['白班'].workStart), out:fmtTime(c['白班'].workEnd) },
+    '夜班':{ in:fmtTime(c['夜班'].workStart), out:fmtTime(c['夜班'].workEnd) }
+  };
+}
+// 兜底默认（作息配置读取失败时用）；正常走 shiftDefaultTime() 动态跟随设置
+const SHIFT_DEFAULT={ '白班':{in:'08:30',out:'17:30'}, '夜班':{in:'20:30',out:'05:30'} };
+// 统一取当前班次默认上下班（始终跟随“设置-作息与班次”），读取异常时回退兜底
+function currentShiftDefault(shift){
+  try{
+    const d=shiftDefaultTime()[shift];
+    if(d && d.in && d.out) return d;
+  }catch(e){}
+  return SHIFT_DEFAULT[shift] || SHIFT_DEFAULT['白班'];
+}
+let _shiftInit=true;  // 首次初始化不覆盖回填值
+let _editing=false;   // 编辑回填中，onShiftChange 不覆盖
+function onShiftChange(){
+  if(_editing) { calcPreview(); return; }  // 编辑回填过程不覆盖原时间
+  const shift=document.querySelector('input[name=shift]:checked').value;
+  const d=currentShiftDefault(shift);
+  setTimeValue('f_in', d.in);
+  setTimeValue('f_out', d.out);
+  document.getElementById('f_ot').value='';
+  renderQuickBtns();   // 快捷下班按钮随班次(作息)切换
+  calcPreview();
+}
+/* 夜班下班跨天显示"次日"；白班若选了早于上班的时间也视为次日下班 */
+function updateNextTag(base){
+  const tag=document.getElementById(base+'_next');
+  if(!tag) return;
+  const shift=document.querySelector('input[name=shift]:checked').value;
+  let cross=false;
+  if(base==='f_out') cross = (shift==='夜班') || isCrossNoon(document.getElementById('f_in').value, document.getElementById('f_out').value);
+  tag.classList.toggle('off', !cross);
+}
+/* 下班比上班早（按同一天比较）视为跨到次日 */
+function isCrossNoon(inT,outT){
+  if(!inT||!outT) return false;
+  return parseTime(outT) < parseTime(inT);
+}
+/* 快捷下班时间：动态跟随“设置-作息与班次”。
+   以当前班次的【下班时间】为基准，另给加班起算点及 +1/+2/+3h，便于加班时长微调 */
+function buildQuickTimes(){
+  const shift=document.querySelector('input[name=shift]:checked').value;
+  let c;
+  try{ c=loadShiftCfg()[shift]; }catch(e){ c=null; }
+  if(!c){
+    // 回退到写死默认值
+    return shift==='夜班'
+      ? [{t:'05:30',label:'夜班下班'},{t:'06:30',label:'夜+1h'},{t:'07:30',label:'夜+2h'},{t:'08:30',label:'夜+3h'}]
+      : [{t:'17:30',label:'白班下班'},{t:'18:30',label:'+1h'},{t:'19:30',label:'+2h'},{t:'20:30',label:'+3h'}];
+  }
+  const nx=(m)=> (m>=1440?'次日':'')+fmtTime(m);  // 跨天标次日
+  const add=(m,h)=> m + h*60;                      // 分钟轴上加小时（保留跨天基准）
+  const workEnd=c.workEnd, otStart=c.otStart;
+  const list=[];
+  list.push({t:fmtTime(workEnd), label:(shift==='夜班'?'夜班':'白班')+'下班'+(workEnd>=1440?'(次日)':'')});
+  // 加班起算点（若与下班不同）
+  if(otStart!==workEnd) list.push({t:fmtTime(otStart), label:'加班起'+(otStart>=1440?'(次日)':''), raw:nx(otStart)});
+  list.push({t:fmtTime(add(otStart,1)), label:'+1h', raw:nx(add(otStart,1))});
+  list.push({t:fmtTime(add(otStart,2)), label:'+2h', raw:nx(add(otStart,2))});
+  list.push({t:fmtTime(add(otStart,3)), label:'+3h', raw:nx(add(otStart,3))});
+  return list;
+}
+function renderQuickBtns(){
+  const box=document.getElementById('quickBtns');
+  if(!box) return;
+  const list=buildQuickTimes();
+  box.innerHTML='<span style="font-size:12px;color:#6b7280;align-self:center">快捷下班:</span>'
+    + list.map(q=>`<button type="button" onclick="setOutQuick('${q.t}')">${q.t} ${q.label}</button>`).join('');
+}
+function setOutQuick(t){ setTimeValue('f_out', t); document.getElementById('f_ot').value=''; calcPreview(); }
+/* 把 "HH:MM" 回填到两个下拉（编辑记录时用）；val为空则清空 */
+function setTimeValue(base, val){
+  const hs=document.getElementById(base+'_h'), ms=document.getElementById(base+'_m');
+  if(!hs||!ms) return;
+  if(val && /^\d{1,2}:\d{2}$/.test(val)){
+    let [h,m]=val.split(':');
+    // 分钟只保留 00/30：非整半点就近归整
+    const hh=parseInt(h,10), mm=parseInt(m,10);
+    const round = mm>=15 && mm<45 ? 30 : (mm>=45 ? 60 : 0);
+    const nh = (round===60) ? (hh+1)%24 : hh;
+    hs.value=String(nh).padStart(2,'0');
+    ms.value = round===30 ? '30' : '00';
+  } else {
+    hs.value=''; ms.value='';
+  }
+  syncTime(base);
+}
+function currentName(){ return document.getElementById('f_name').value.trim() || '我'; }
+/* 依据当前作息配置，动态刷新录入页规则说明 */
+function updateRuleHint(){
+  const box=document.getElementById('ruleHint'); if(!box) return;
+  const c=loadShiftCfg();
+  const f=(m)=>fmtTime(m);
+  const nx=(m)=> (m>=1440?'次日':'')+fmtTime(m);
+  const w=c['白班'], n=c['夜班'];
+  // 只展示已启用的休息段；全未启用显示“无休息”
+  const restTxt=(rests,fn)=>{
+    const on=rests.filter(r=>r.on!==false);
+    if(on.length===0) return '无休息';
+    return on.map(r=>fn(r.s)+'-'+fn(r.e)).join('、');
+  };
+  box.innerHTML=`当前作息（可在“设置 → 作息与班次设置”修改）：`
+    +`🌞白班 ${f(w.workStart)}–${f(w.workEnd)}，加班起算${f(w.otStart)}后，休息 ${restTxt(w.rests,f)}；`
+    +`🌙夜班 ${f(n.workStart)}–${nx(n.workEnd)}，加班起算${nx(n.otStart)}后，休息 ${restTxt(n.rests,nx)}。`
+    +`勾选的休息段不计工时，周末/节假日全天计加班。`;
+}
+function calcPreview(){
+  updateRuleHint();
+  const date=document.getElementById('f_date').value;
+  const shift=document.querySelector('input[name=shift]:checked').value;
+  const inT=document.getElementById('f_in').value;
+  const outT=document.getElementById('f_out').value;
+  const manualOT=document.getElementById('f_ot').value;
+  const box=document.getElementById('previewBox');
+  if(!date||!inT||!outT){ box.innerHTML='填写上下班时间后，这里自动预览计算结果'; return; }
+  const c=computeRecord(date,shift,inT,outT,manualOT);
+  let dayType = c.isHol?'<b style="color:#dc2626">节假日</b>':(c.isWk?'<b style="color:#d97706">周末</b>':'<b>工作日</b>');
+  box.innerHTML = `日期类型：${dayType}　｜　加班类型：<b>${c.otType||'无加班'}</b><br>
+    正常工时：<b>${c.normalHours}h</b>　加班：<b style="color:#ef4444">${c.otHours}h</b>${manualOT!==''?`（自动${c.autoOT}h，已手填覆盖）`:''}　净工时：<b>${c.netHours}h</b>`;
+}
+function saveRecord(){
+  const date=document.getElementById('f_date').value;
+  if(!date){ alert('请选择日期'); return; }
+  const shift=document.querySelector('input[name=shift]:checked').value;
+  const inT=document.getElementById('f_in').value;
+  const outT=document.getElementById('f_out').value;
+  const otManual=document.getElementById('f_ot').value;
+  const note=document.getElementById('f_note').value.trim();
+  const name=currentName();
+  const c=computeRecord(date,shift,inT,outT,otManual);
+  const arr=loadAll();
+  const idx=arr.findIndex(r=>r.date===date && r.name===name && r.shift===shift);
+  const rec={id:idx>=0?arr[idx].id:uid(), name, date, shift, in:inT, out:outT,
+             ot:c.otHours, normal:c.normalHours, net:c.netHours, otType:c.otType, std:STD_HOURS, note};
+  if(idx>=0) arr[idx]=rec; else arr.push(rec);
+  saveAll(arr);
+  alert('已保存 ✅');
+  resetForm();
+  refreshAll();
+}
+function resetForm(){
+  // 清空时按当前班次回填默认时间（跟随“设置-作息与班次”，读取失败回退白班8:30-17:30/夜班20:30-次日5:30）
+  const d=currentShiftDefault(document.querySelector('input[name=shift]:checked').value);
+  setTimeValue('f_in', d.in);
+  setTimeValue('f_out', d.out);
+  document.getElementById('f_ot').value='';
+  document.getElementById('f_note').value='';
+  renderQuickBtns();
+  calcPreview();
+}
+function delRecord(id){ if(!confirm('删除这条记录？')) return; saveAll(loadAll().filter(r=>r.id!==id)); refreshAll(); }
+function editRecord(id){
+  const r=loadAll().find(x=>x.id===id); if(!r) return;
+  switchTab('entry');
+  document.getElementById('f_name').value = r.name==='我'?'':r.name;
+  document.getElementById('f_date').value = r.date;
+  document.querySelector(`input[name=shift][value="${r.shift}"]`).checked = true;
+  _editing=true;
+  const _def=currentShiftDefault(r.shift);
+  setTimeValue('f_in', r.in||_def.in);
+  setTimeValue('f_out', r.out||_def.out);
+  _editing=false;
+  document.getElementById('f_ot').value = r.ot||'';
+  document.getElementById('f_note').value = r.note||'';
+  renderQuickBtns();
+  calcPreview();
+}
+
+/* ============ 最近记录 ============ */
+function renderRecent(){
+  const arr=loadAll().slice().sort((a,b)=> b.date.localeCompare(a.date));
+  const box=document.getElementById('recentList');
+  if(arr.length===0){ box.innerHTML='<div class="empty-tip">还没有记录，去上面录入吧</div>'; return; }
+  box.innerHTML=arr.slice(0,20).map(r=>`
+    <div class="rec-item">
+      <div class="info">
+        <b>${r.date}</b>
+        <span class="badge" style="background:${r.shift==='白班'?'#f59e0b':'#6366f1'}">${r.shift}</span>
+        ${r.in&&r.out?` ${r.in}-${r.out}`:''}
+        ${r.ot?` · <span style="color:#ef4444">加班${r.ot}h(${r.otType||''})</span>`:''}
+        ${r.note?` · ${r.note}`:''}
+      </div>
+      <div class="ops">
+        <button class="btn btn-ghost btn-sm" onclick="editRecord('${r.id}')">编辑</button>
+        <button class="btn btn-danger btn-sm" onclick="delRecord('${r.id}')">删</button>
+      </div>
+    </div>`).join('');
+}
+
+/* ============ 日历 ============ */
+let calY, calM;
+function initCal(){ const d=new Date(); calY=d.getFullYear(); calM=d.getMonth(); }
+function changeMonth(d){ calM+=d; if(calM<0){calM=11;calY--;} if(calM>11){calM=0;calY++;} renderCal(); }
+function renderCal(){
+  document.getElementById('calTitle').textContent=`${calY}年${calM+1}月`;
+  const grid=document.getElementById('calGrid');
+  const wd=['日','一','二','三','四','五','六'];
+  let html=wd.map(w=>`<div class="wd">${w}</div>`).join('');
+  const first=new Date(calY,calM,1).getDay();
+  const days=new Date(calY,calM+1,0).getDate();
+  const arr=loadAll();
+  for(let i=0;i<first;i++) html+=`<div class="cal-cell empty"></div>`;
+  for(let d=1;d<=days;d++){
+    const ds=`${calY}-${String(calM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const recs=arr.filter(r=>r.date===ds);
+    const wk=isWeekend(ds), hol=isHoliday(ds);
+    let inner=`<div class="d" ${wk&&!hol?'style="color:#d97706"':''} ${hol?'style="color:#dc2626"':''}>${d}</div>`;
+    if(hol) inner+=`<span class="hol">节</span>`;
+    if(recs.length){
+      inner+=recs.map(r=>`<span class="tag ${r.shift==='白班'?'day':'night'}">${r.shift==='白班'?'白':'夜'}</span>`).join('');
+      const totOt=recs.reduce((s,r)=>s+(Number(r.ot)||0),0);
+      if(totOt) inner+=`<div class="ot">加班${totOt}h</div>`;
+    }
+    let bg='';
+    if(recs.length) bg=' has';
+    html+=`<div class="cal-cell${bg}" onclick="cellClick('${ds}')">${inner}</div>`;
+  }
+  grid.innerHTML=html;
+}
+function cellClick(ds){
+  const recs=loadAll().filter(r=>r.date===ds);
+  if(recs.length===0){ switchTab('entry'); document.getElementById('f_date').value=ds; calcPreview(); return; }
+  if(recs.length===1){ editRecord(recs[0].id); return; }
+  alert('当天有多条记录（白班+夜班），请到"录入/最近记录"编辑');
+}
+
+/* ============ 查询统计 ============ */
+function onModeChange(){
+  const m=document.getElementById('q_mode').value;
+  document.getElementById('q_monthBox').style.display=m==='month'?'':'none';
+  document.getElementById('q_rangeBox').style.display=m==='range'?'':'none';
+}
+function getQueryRange(){
+  const m=document.getElementById('q_mode').value;
+  if(m==='month'){
+    const ym=document.getElementById('q_month').value;
+    if(!ym) return null;
+    const [y,mo]=ym.split('-').map(Number);
+    const start=`${ym}-01`;
+    const end=`${y}-${String(mo).padStart(2,'0')}-${String(new Date(y,mo,0).getDate()).padStart(2,'0')}`;
+    return {start,end};
+  } else {
+    const s=document.getElementById('q_start').value, e=document.getElementById('q_end').value;
+    if(!s||!e) return null;
+    return {start:s,end:e};
+  }
+}
+function filteredRecords(){
+  const rg=getQueryRange();
+  const name=document.getElementById('q_name').value.trim();
+  let arr=loadAll();
+  if(rg) arr=arr.filter(r=> r.date>=rg.start && r.date<=rg.end);
+  if(name) arr=arr.filter(r=> r.name===name);
+  return arr.sort((a,b)=>a.date.localeCompare(b.date));
+}
+function runQuery(){
+  const rg=getQueryRange();
+  if(!rg){ alert('请选择月份或时间段'); return; }
+  const arr=filteredRecords();
+  const days=new Set(arr.map(r=>r.date)).size;
+  const dayCnt=arr.filter(r=>r.shift==='白班').length;
+  const nightCnt=arr.filter(r=>r.shift==='夜班').length;
+  const ot=arr.reduce((s,r)=>s+(numOr(r.ot,0)),0);
+  const std=arr.reduce((s,r)=>s+(numOr(r.normal,0)),0);
+  const net=arr.reduce((s,r)=>s+(numOr(r.net,0)),0);
+  const otN=arr.filter(r=>r.otType==='平时加班').reduce((s,r)=>s+(numOr(r.ot,0)),0);
+  const otW=arr.filter(r=>r.otType==='周末加班').reduce((s,r)=>s+(numOr(r.ot,0)),0);
+  const otH=arr.filter(r=>r.otType==='节假日加班').reduce((s,r)=>s+(numOr(r.ot,0)),0);
+  document.getElementById('s_days').textContent=days;
+  document.getElementById('s_day').textContent=dayCnt;
+  document.getElementById('s_night').textContent=nightCnt;
+  document.getElementById('s_ot').textContent=r2(ot);
+  document.getElementById('s_net').textContent=r2(net);
+  document.getElementById('s_std').textContent=r2(std);
+  document.getElementById('s_ot_normal').textContent=r2(otN);
+  document.getElementById('s_ot_weekend').textContent=r2(otW);
+  document.getElementById('s_ot_holiday').textContent=r2(otH);
+  let rows=arr.map(r=>`<tr><td>${r.date}</td><td>${r.shift}</td><td>${r.in||''}</td><td>${r.out||''}</td><td>${numOr(r.normal, numOr(r.std,0))}</td><td>${numOr(r.ot,0)}</td><td>${r.otType||''}</td><td>${numOr(r.net, numOr(r.normal,0)+numOr(r.ot,0))}</td><td>${r.note||''}</td></tr>`).join('');
+  document.getElementById('statTableWrap').innerHTML=
+    `<table><tr><th>日期</th><th>班次</th><th>上班</th><th>下班</th><th>正常</th><th>加班</th><th>加班类型</th><th>净工时</th><th>备注</th></tr>${rows}</table>`;
+  document.getElementById('statCard').style.display='';
+}
+
+/* ============ 导出：每次都由自己选文件夹和文件名 ============ */
+const NAME_KEY='my_attendance_expname_v1';
+let dirHandle=null;                 // 本次会话临时目录句柄（不持久化）
+let useQuickSave=false;             // 本次会话是否启用"记住本次会话目录"
+
+/* 统一保存：默认每次弹"另存为"让你选位置和文件名 */
+async function saveFileSmart(filename, content, mime){
+  const pre=(document.getElementById('s_expname')?.value||localStorage.getItem(NAME_KEY)||'').trim();
+  const fn = pre ? pre+filename : filename;
+  const blob=new Blob([content],{type:mime||'text/plain;charset=utf-8'});
+
+  // 本次会话已授权目录 → 直接写入（不弹窗）
+  if(useQuickSave && dirHandle){
+    try{
+      const fh = await dirHandle.getFileHandle(fn, {create:true});
+      const w = await fh.createWritable();
+      await w.write(blob); await w.close();
+      return 'dir:'+dirHandle.name+'/'+fn;
+    }catch(e){ useQuickSave=false; dirHandle=null; }
+  }
+
+  // 电脑端 Chrome/Edge：弹"另存为"，可自己选文件夹+改文件名
+  if('showSaveFilePicker' in window){
+    try{
+      const isCsv=(mime||'').indexOf('csv')>=0;
+      const handle=await window.showSaveFilePicker({
+        suggestedName: fn,
+        types: isCsv
+          ? [{description:'CSV 文件（Excel 可打开）',accept:{'text/csv':['.csv']}},{description:'所有文件',accept:{'*/*':['.*']}}]
+          : [{description:'JSON 文件',accept:{'application/json':['.json']}},{description:'所有文件',accept:{'*/*':['.*']}}]
+      });
+      const w=await handle.createWritable();
+      await w.write(blob); await w.close();
+      return 'pick:'+handle.name;
+    }catch(e){
+      if(e && e.name==='AbortError') return 'cancel';   // 用户点了取消
+      /* 其它情况回落下载 */
+    }
+  }
+
+  // 手机 / Safari / Firefox：走浏览器下载（可在浏览器设置里改默认下载目录）
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=fn;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  return 'download:'+fn;
+}
+
+function saveExportPref(){
+  const n=(document.getElementById('s_expname').value||'').trim();
+  localStorage.setItem(NAME_KEY, n);
+  alert('已保存 ✅\n文件名前缀：'+(n||'（用默认名，导出时仍可改）'));
+}
+function clearExportPref(){
+  localStorage.removeItem(NAME_KEY);
+  useQuickSave=false; dirHandle=null;
+  const el2=document.getElementById('s_expname'); if(el2) el2.value='';
+  alert('已清除前缀；本次会话的"快速保存"也关闭，导出将每次询问');
+}
+/* 本次会话：授权一个文件夹，本次导出不再重复弹窗（关闭页面即失效） */
+async function pickExportDir(){
+  if(!('showDirectoryPicker' in window)){
+    alert('当前浏览器不支持此功能，不影响使用：\n导出时照样会弹"另存为"让你选文件夹和文件名。\n（电脑端 Chrome / Edge 支持完整功能）');
+    return;
+  }
+  try{
+    dirHandle = await window.showDirectoryPicker({mode:'readwrite'});
+    useQuickSave=true;
+    const el=document.getElementById('s_expdir'); if(el) el.value=dirHandle.name;
+    alert('已启用本次会话快速保存：'+dirHandle.name+'\n本页关闭前，导出直接存入该文件夹，不再弹窗。\n（刷新/关闭页面后恢复每次询问）✅');
+  }catch(e){ /* 用户取消 */ }
+}
+function disableQuickSave(){ useQuickSave=false; dirHandle=null; const el=document.getElementById('s_expdir'); if(el) el.value=''; }
+function renderExportPrefUI(){
+  const el2=document.getElementById('s_expname'); if(el2) el2.value=localStorage.getItem(NAME_KEY)||'';
+}
+async function testExport(){
+  const r=await saveFileSmart('导出测试.txt','这是一个测试文件，可删除。\n'+new Date().toLocaleString(),'text/plain;charset=utf-8');
+  if(r==='cancel'){ alert('已取消'); return; }
+  alert(r.startsWith('dir:') ? '✅ 已写入本次会话文件夹：'+r.slice(4)
+      : r.startsWith('pick:') ? '✅ 已按你选的位置保存：'+r.slice(5)
+      : '⬇ 已通过浏览器下载（该浏览器不支持选位置）');
+}
+
+/* ============ 导出 Excel（CSV）============ */
+/* 生成导出文件名：按月→"月份&导出时间"；按时间范围→"时间范围&导出时间" */
+function buildExportFileName(){
+  const m=document.getElementById('q_mode').value;
+  const now=new Date();
+  const pad=n=>String(n).padStart(2,'0');
+  const stamp=`${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+  if(m==='month'){
+    const ym=document.getElementById('q_month').value; // 形如 2026-12
+    const ymText = ym ? ym.replace('-','年')+'月' : '全部';
+    return `${ymText}_${stamp}.csv`;
+  } else {
+    const s=document.getElementById('q_start').value, e=document.getElementById('q_end').value;
+    const rangeText = (s&&e) ? `${s}至${e}` : '全部';
+    return `${rangeText}_${stamp}.csv`;
+  }
+}
+async function exportExcel(){
+  const arr=filteredRecords();
+  if(arr.length===0){ alert('当前筛选无数据，请先统计出结果再导出'); return; }
+  const header=['姓名','日期','班次','上班','下班','正常工时','加班工时','加班类型','净工时','备注'];
+  const lines=[header.join(',')];
+  arr.forEach(r=>{
+    lines.push([r.name,r.date,r.shift,r.in||'',r.out||'',numOr(r.normal,numOr(r.std,0)),numOr(r.ot,0),r.otType||'',numOr(r.net,numOr(r.normal,0)+numOr(r.ot,0)),(r.note||'').replace(/,/g,'，')].join(','));
+  });
+  const days=new Set(arr.map(r=>r.date)).size;
+  const ot=arr.reduce((s,r)=>s+(numOr(r.ot,0)),0);
+  const net=arr.reduce((s,r)=>s+(numOr(r.net,0)),0);
+  const otN=arr.filter(r=>r.otType==='平时加班').reduce((s,r)=>s+(numOr(r.ot,0)),0);
+  const otW=arr.filter(r=>r.otType==='周末加班').reduce((s,r)=>s+(numOr(r.ot,0)),0);
+  const otH=arr.filter(r=>r.otType==='节假日加班').reduce((s,r)=>s+(numOr(r.ot,0)),0);
+  lines.push('');
+  lines.push(`出勤天数,${days}`);
+  lines.push(`累计加班,${r2(ot)}`);
+  lines.push(`平时加班,${r2(otN)}`);
+  lines.push(`周末加班,${r2(otW)}`);
+  lines.push(`节假日加班,${r2(otH)}`);
+  lines.push(`净工时,${r2(net)}`);
+  const rg=getQueryRange();
+  const r=await saveFileSmart(buildExportFileName(), '\ufeff'+lines.join('\r\n'), 'text/csv;charset=utf-8');
+  if(r==='cancel') return;
+  if(r.startsWith('dir:')) alert('✅ 已导出（本次会话文件夹）：\n'+r.slice(4));
+  else if(r.startsWith('pick:')) alert('✅ 已导出到你选的位置：\n'+r.slice(5));
+  else if(r.startsWith('download:')) alert('⬇ 已导出到浏览器下载目录：\n'+r.slice(9));
+}
+
+/* ============ 节假日设置 ============ */
+function addHoliday(){
+  const date=document.getElementById('hol_date').value;
+  const name=document.getElementById('hol_name').value.trim();
+  if(!date){ alert('请选择日期'); return; }
+  const arr=loadHolidays();
+  if(arr.some(h=>h.date===date)){ alert('该日期已添加'); return; }
+  arr.push({date,name}); 
+  arr.sort((a,b)=>a.date.localeCompare(b.date));
+  saveHolidays(arr);
+  document.getElementById('hol_date').value='';
+  document.getElementById('hol_name').value='';
+  renderHolidays();
+}
+function delHoliday(date){ saveHolidays(loadHolidays().filter(h=>h.date!==date)); renderHolidays(); }
+function renderHolidays(){
+  const arr=loadHolidays();
+  const box=document.getElementById('holList');
+  if(arr.length===0){ box.innerHTML='<span style="color:#9ca3af">暂无，请添加法定节假日</span>'; return; }
+  box.innerHTML=arr.map(h=>`<div class="hol-row"><span style="flex:1">${h.date} ${h.name||''}</span><button onclick="delHoliday('${h.date}')">删</button></div>`).join('');
+}
+
+/* ============ 作息与班次设置（可配置上下班/加班起算/休息）============ */
+function shiftCfgRow(title, key, c){
+  const r0=c.rests[0], r1=c.rests[1];
+  const tsel=(id,val)=>`<select id="${id}">${['00','30'].map(m=>`<option value="${m}" ${String(Math.round(((Number(val)||0)%60/30))*30).padStart(2,'0')===m?'selected':''}>${m}</option>`).join('')}</select>`;
+  const hsel=(id,val)=>`<select id="${id}">${Array.from({length:24},(_,h)=>{const v=String(h).padStart(2,'0');const hv=String(Math.floor((((Number(val)||0)%1440)+1440)%1440/60)).padStart(2,'0');return `<option value="${v}" ${hv===v?'selected':''}>${v}</option>`;}).join('')}</select>`;
+  return `<div style="border:1px solid #eef1f5;border-radius:8px;padding:12px;margin-bottom:10px">
+    <div style="font-weight:600;font-size:13px;margin-bottom:8px">${title}</div>
+    <div class="row" style="gap:8px">
+      <div><label>上班时间</label><div class="time-picker">${hsel(key+'_ws_h',c.workStart)}<span class="tp-colon">:</span>${tsel(key+'_ws_m',c.workStart)}</div></div>
+      <div><label>下班时间</label><div class="time-picker">${hsel(key+'_we_h',c.workEnd)}<span class="tp-colon">:</span>${tsel(key+'_we_m',c.workEnd)}</div></div>
+      <div><label>加班起算</label><div class="time-picker">${hsel(key+'_ot_h',c.otStart)}<span class="tp-colon">:</span>${tsel(key+'_ot_m',c.otStart)}</div></div>
+    </div>
+    <label style="margin-top:8px;display:flex;align-items:center;gap:6px">
+      <input type="checkbox" id="${key}_r0_on" ${r0.on!==false?'checked':''} onchange="toggleRest('${key}',0)">休息段1（不计工时，勾选才扣除）
+    </label>
+    <div class="time-picker ${key==='_tmp'?'':''}rest-picker" id="${key}_r0_picker" style="gap:4px;${r0.on===false?'opacity:.4;pointer-events:none':''}">
+      ${hsel(key+'_r0s_h',r0.s)}<span class="tp-colon">:</span>${tsel(key+'_r0s_m',r0.s)}
+      <span style="color:#9ca3af;font-size:12px">至</span>
+      ${hsel(key+'_r0e_h',r0.e)}<span class="tp-colon">:</span>${tsel(key+'_r0e_m',r0.e)}
+    </div>
+    <label style="margin-top:8px;display:flex;align-items:center;gap:6px">
+      <input type="checkbox" id="${key}_r1_on" ${r1.on!==false?'checked':''} onchange="toggleRest('${key}',1)">休息段2（不计工时，勾选才扣除）
+    </label>
+    <div class="time-picker rest-picker" id="${key}_r1_picker" style="gap:4px;${r1.on===false?'opacity:.4;pointer-events:none':''}">
+      ${hsel(key+'_r1s_h',r1.s)}<span class="tp-colon">:</span>${tsel(key+'_r1s_m',r1.s)}
+      <span style="color:#9ca3af;font-size:12px">至</span>
+      ${hsel(key+'_r1e_h',r1.e)}<span class="tp-colon">:</span>${tsel(key+'_r1e_m',r1.e)}
+    </div>
+  </div>`;
+}
+// 勾选/取消休息段：启用时恢复时间选择器可交互，取消时置灰
+function toggleRest(key, idx){
+  const cb=document.getElementById(key+'_r'+idx+'_on');
+  const pk=document.getElementById(key+'_r'+idx+'_picker');
+  if(pk){ pk.style.opacity = cb.checked?'1':'.4'; pk.style.pointerEvents = cb.checked?'auto':'none'; }
+}
+// ★DOM id 一律用英文 key(day/night)，避免中文 id 在部分浏览器 getElementById 取不到
+//   导致读到 undefined→NaN→下拉回落 00:xx（即“默认变0点/0点30”的真正根因）
+const SHIFT_KEYS=[['day','白班'],['night','夜班']];
+function renderShiftCfg(){
+  const box=document.getElementById('shiftCfgBox');
+  if(!box) return;
+  const c=loadShiftCfg();
+  box.innerHTML = shiftCfgRow('🌞 白班','day',c['白班']) + shiftCfgRow('🌙 夜班','night',c['夜班']);
+}
+function _cfgVal(key){
+  const g=(id)=>{ const el=document.getElementById(id); return el? el.value : null; };
+  // 取不到元素或值非法时返回 def，避免 NaN 写坏配置
+  const toM=(hId,mId,def)=>{ const h=Number(g(hId)), m=Number(g(mId));
+    const hh=Number.isFinite(h)?h:Math.floor(def/60); const mm=Number.isFinite(m)?m:(def%60);
+    return hh*60+mm; };
+  const ck=(id,def)=>{ const el=document.getElementById(id); return el? el.checked : (def!==false); };
+  const d=DEFAULT_SHIFT_CFG[key==='day'?'白班':'夜班'];
+  return {
+    workStart:toM(key+'_ws_h',key+'_ws_m',d.workStart),
+    workEnd:toM(key+'_we_h',key+'_we_m',d.workEnd),
+    otStart:toM(key+'_ot_h',key+'_ot_m',d.otStart),
+    rests:[{s:toM(key+'_r0s_h',key+'_r0s_m',d.rests[0].s),e:toM(key+'_r0e_h',key+'_r0e_m',d.rests[0].e),on:ck(key+'_r0_on',d.rests[0].on)},
+           {s:toM(key+'_r1s_h',key+'_r1s_m',d.rests[1].s),e:toM(key+'_r1e_h',key+'_r1e_m',d.rests[1].e),on:ck(key+'_r1_on',d.rests[1].on)}]
+  };
+}
+function saveShiftCfgFromUI(){
+  // DOM id 用英文 day/night，存储键仍用中文 白班/夜班（不破坏已存数据）
+  const cfg={ '白班':_cfgVal('day'), '夜班':_cfgVal('night') };
+  // 基本校验：下班/加班起算应晚于上班（按跨天容忍；仅提示不阻断）
+  saveShiftCfg(cfg);
+  refreshShiftCfg();
+  if(typeof resetForm==='function'){ try{ resetForm(); }catch(e){} }
+  alert('作息设置已保存，新录入与预览将按新规则计算。');
+}
+function resetShiftCfgUI(){
+  if(!confirm('恢复为默认作息（白班 8:30-17:30 / 夜班 20:30-次日5:30）？')) return;
+  resetShiftCfg(); refreshShiftCfg(); renderShiftCfg();
+  if(typeof resetForm==='function'){ try{ resetForm(); }catch(e){} }
+}
+
+/* ============ 全部数据备份 / 导入（多设备同步）============ */
+async function exportAllData(){
+  const payload={
+    _app:'my_attendance', _version:1, _exportAt:new Date().toISOString(),
+    records:loadAll(), holidays:loadHolidays()
+  };
+  const d=new Date();
+  const pad=n=>String(n).padStart(2,'0');
+  const stamp=`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
+  const r=await saveFileSmart(`考勤全量备份_${stamp}.json`,
+    JSON.stringify(payload,null,2), 'application/json;charset=utf-8');
+  if(r==='cancel') return;
+  if(r.startsWith('dir:')) alert('✅ 备份已写入（本次会话文件夹）：\n'+r.slice(4));
+  else if(r.startsWith('pick:')) alert('✅ 备份已保存到你选的位置：\n'+r.slice(5));
+  else if(r.startsWith('download:')) alert('⬇ 备份已下载到浏览器下载目录：\n'+r.slice(9));
+}
+
+function importData(ev){
+  const file=ev.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const text=String(e.target.result||'');
+      if(file.name.toLowerCase().endsWith('.json')){
+        importJSON(text);
+      } else {
+        importCSV(text);
+      }
+    }catch(err){ alert('导入失败：'+err.message); }
+    finally{ ev.target.value=''; }
+  };
+  reader.readAsText(file,'utf-8');
+}
+
+function importJSON(text){
+  const obj=JSON.parse(text);
+  if(!obj || (!Array.isArray(obj.records) && !Array.isArray(obj.holidays))){
+    throw new Error('不是有效的考勤备份文件（缺少 records/holidays）');
+  }
+  const inRecs=Array.isArray(obj.records)?obj.records:[];
+  const inHols=Array.isArray(obj.holidays)?obj.holidays:[];
+  const mode=confirm(
+    `检测到 ${inRecs.length} 条考勤记录、${inHols.length} 个节假日。\n\n`+
+    `点【确定】= 覆盖（清空现有数据后导入，适合换设备迁移）\n`+
+    `点【取消】= 合并（保留现有，按 姓名+日期+班次 去重更新）`
+  ) ? 'overwrite' : 'merge';
+  if(mode==='overwrite'){
+    saveAll(inRecs.map(normalizeRecord));
+    saveHolidays(inHols);
+  } else {
+    const cur=loadAll();
+    const key=r=>`${r.name||'我'}|${r.date}|${r.shift}`;
+    const map=new Map(cur.map(r=>[key(r),r]));
+    inRecs.forEach(r=>{ const n=normalizeRecord(r); map.set(key(n), n.id&&cur.some(c=>c.id===n.id)?n:{...n,id:uid()}); });
+    saveAll(Array.from(map.values()));
+    const hols=loadHolidays();
+    inHols.forEach(h=>{ if(!hols.some(x=>x.date===h.date)) hols.push(h); });
+    saveHolidays(hols.sort((a,b)=>a.date.localeCompare(b.date)));
+  }
+  alert('导入完成 ✅');
+  refreshAll(); renderHolidays();
+}
+
+function importCSV(text){
+  // 兼容：按 CSV 规则切成“逻辑行”（引号内的换行不会拆行）
+  const rows=[]; let cur='', q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(ch==='"'){ if(q && text[i+1]==='"'){ cur+='"'; i++; } else q=!q; cur+=ch; }
+    else if((ch==='\n'||ch==='\r') && !q){
+      if(ch==='\r' && text[i+1]==='\n') i++;
+      rows.push(cur); cur='';
+    } else cur+=ch;
+  }
+  if(cur!=='') rows.push(cur);
+  const lines=rows.map(r=>r.replace(/^\ufeff/,'')).filter(l=>l.replace(/"/g,'').trim()!=='');
+  if(lines.length<2){ throw new Error('CSV 内容为空或只有表头'); }
+  const head=splitCSVLine(lines[0]).map(h=>h.replace(/^"|"$/g,'').trim());
+  const idx=n=>head.findIndex(h=>h===n);
+  const iName=idx('姓名'), iDate=idx('日期'), iShift=idx('班次'), iIn=idx('上班'), iOut=idx('下班');
+  const iNormal=idx('正常工时'), iOt=idx('加班工时'), iOtType=idx('加班类型'), iNet=idx('净工时'), iNote=idx('备注');
+  if(iDate<0){ throw new Error('CSV 缺少「日期」列，请用本页“导出Excel”生成的文件'); }
+  const cell=(c,i)=> (i>=0 && c[i]!==undefined && c[i]!==null) ? String(c[i]).replace(/^"|"$/g,'').trim() : '';
+  const existAll=loadAll();
+  const key=r=>`${r.name||'我'}|${r.date}|${r.shift}`;
+  const map=new Map(existAll.map(r=>[key(r),r]));
+  let cnt=0, skip=0;
+  for(let i=1;i<lines.length;i++){
+    const c=splitCSVLine(lines[i]);
+    const date=cell(c,iDate);
+    if(!date || /^(出勤天数|累计加班|平时加班|周末加班|节假日加班|净工时|标准工时)/.test(date)){ skip++; continue; }
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ skip++; continue; }
+    const name=cell(c,iName)||'我';
+    const shift=cell(c,iShift)||'白班';
+    const rec={
+      id:uid(), name, date, shift,
+      in:cell(c,iIn), out:cell(c,iOut),
+      normal:cell(c,iNormal)!==''?Number(cell(c,iNormal)):0,
+      ot:cell(c,iOt)!==''?Number(cell(c,iOt)):0,
+      net:cell(c,iNet)!==''?Number(cell(c,iNet)):0,
+      otType:cell(c,iOtType),
+      std:8,
+      note:cell(c,iNote)
+    };
+    if(!rec.in||!rec.out){
+      const cc=computeRecord(date,shift,rec.in,rec.out,rec.ot);
+      rec.normal=cc.normalHours; rec.ot=cc.otHours; rec.net=cc.netHours; rec.otType=cc.otType;
+    }
+    const old=map.get(key(rec));
+    map.set(key(rec), {...(old||{}), ...rec, id:(old&&old.id)||rec.id});
+    cnt++;
+  }
+  saveAll(Array.from(map.values()));
+  alert(`CSV 导入完成 ✅ 成功 ${cnt} 行${skip?('，跳过汇总/异常行 '+skip+' 行'):''}（按 姓名+日期+班次 去重）`);
+  refreshAll();
+}
+
+/* ===== 数值安全：任何来源的字段都转成合法数字，杜绝 undefined/NaN 渲染到表格 ===== */
+function numOr(v, dft){
+  if(v===undefined || v===null || v==='') return dft;
+  const n = Number(v);
+  return isNaN(n) ? dft : n;
+}
+/* 判断一条记录的工时字段是否“缺失/非法”（需要补算） */
+function hoursMissing(r){
+  if(!r) return true;
+  const bad = v => (v===undefined || v===null || v==='' || typeof v==='string' || isNaN(Number(v)));
+  // 只要三个工时字段里有一个真正缺失/非法，就整体重算（0 是合法值，不算缺失）
+  return bad(r.normal) || bad(r.ot) || bad(r.net);
+}
+/* 按 日期+班次+上下班 重新计算工时（唯一算法来源，录入页与补算共用） */
+function recalcHours(r){
+  const shift = r.shift || '白班';
+  const c = (typeof computeRecord==='function')
+    ? computeRecord(r.date, shift, r.in, r.out, r.otManual!==undefined ? r.otManual : '')
+    : { normalHours:0, otHours:0, netHours:0, otType:'' };
+  r.normal = numOr(c.normalHours, 0);
+  r.ot     = numOr(c.otHours, 0);
+  r.net    = numOr(c.netHours, numOr(r.normal,0) + numOr(r.ot,0));
+  if(c.otType) r.otType = c.otType;
+  if(!r.net && (r.normal || r.ot)) r.net = r.normal + r.ot;
+  return r;
+}
+/* 读取时统一修补：先保证字段是数字，缺工时且有上下班时间的自动补算 */
+function repairRecord(r){
+  // ★ 关键：必须先用【原始值】判断缺失。
+  //   若先 normalizeRecord，缺失字段会被填成 0，hoursMissing 就误判为“有数据”，
+  //   导致补算被整段跳过（这正是工时恒为 0 / undefined 的病根）。
+  const rawMissing = hoursMissing(r);
+  const n = normalizeRecord(r);
+  if(rawMissing && n.in && n.out) recalcHours(n);
+  return n;
+}
+
+function normalizeRecord(r){
+  return {
+    id:r.id||uid(), name:r.name||'我', date:r.date, shift:r.shift||'白班',
+    in:r.in||'', out:r.out||'',
+    normal:numOr(r.normal, 0),
+    ot:numOr(r.ot, 0),
+    net:numOr(r.net, 0),
+    otType:r.otType||'', std:r.std||8, note:r.note||'',
+    otManual:(r.otManual!==undefined ? r.otManual : '')
+  };
+}
+
+function splitCSVLine(line){
+  const out=[]; let cur=''; let q=false;
+  for(let i=0;i<line.length;i++){
+    const ch=line[i];
+    if(ch==='"'){ if(q && line[i+1]==='"'){ cur+='"'; i++; } else q=!q; }
+    else if(ch==',' && !q){ out.push(cur); cur=''; }
+    else cur+=ch;
+  }
+  out.push(cur); return out;
+}
+
+/* ============ 页签切换 ============ */
+
+
+function switchTab(name){
+  document.querySelectorAll('.panel').forEach(p=>p.style.display='none');
+  document.getElementById(name).style.display='';
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+  if(name==='calendar') renderCal();
+  if(name==='entry') renderRecent();
+  if(name==='settings'){ renderHolidays(); renderShiftCfg(); }
+}
+document.querySelectorAll('.tabs button').forEach(b=> b.onclick=()=>switchTab(b.dataset.tab));
+function refreshAll(){ renderRecent(); if(document.getElementById('calendar').style.display!=='none') renderCal(); }
+
+/* ============ 初始化 ============ */
+(function init(){
+  const d=new Date();
+  document.getElementById('f_date').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  document.getElementById('q_month').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  initCal(); initTimePickers(); renderQuickBtns(); renderExportPrefUI(); resetForm(); renderRecent(); renderHolidays();
+})();
+</script>
+</body>
+</html>
