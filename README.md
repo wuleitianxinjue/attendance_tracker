@@ -17,6 +17,8 @@
 
 ```html
 <!-- 示例：
+<img width="1247" height="366" alt="image" src="https://github.com/user-attachments/assets/93f24cf6-0a6e-4c15-bea8-a13827519121" />
+
 ![录入页](screenshots/main.png)
 ![设置页](screenshots/settings.png)
 -->
