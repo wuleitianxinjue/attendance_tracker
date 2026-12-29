@@ -13,9 +13,9 @@
 
 ## 📸 效果预览
 <img width="1437" height="578" alt="image" src="https://github.com/user-attachments/assets/5ce2ab4b-0f1e-42bb-9553-e8eaf81319b9" />
-！https://github.com/wuleitianxinjue/attendance_tracker/blob/main/%E5%B1%8F%E5%B9%95%E6%88%AA%E5%9B%BE%202026-12-27%20075808.png
+<img width="1247" height="366" alt="image" src="https://github.com/wuleitianxinjue/attendance_tracker/blob/main/%E5%B1%8F%E5%B9%95%E6%88%AA%E5%9B%BE%202026-12-27%20075808.png" />
 > 💡 建议在这里放 1~2 张截图：把「录入页」和「设置页」各截一张，放进仓库（比如 `screenshots/` 目录），然后把下面链接换掉，星标转化率会明显提升。
-
+https://github.com/wuleitianxinjue/attendance_tracker/blob/main/%E5%B1%8F%E5%B9%95%E6%88%AA%E5%9B%BE%202026-12-27%20075808.png
 ```html
 <!-- 示例：
 <img width="1247" height="366" alt="image" src="https://github.com/user-attachments/assets/93f24cf6-0a6e-4c15-bea8-a13827519121" />
