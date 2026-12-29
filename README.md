@@ -17,6 +17,10 @@
 <img  alt="image" src="https://github.com/wuleitianxinjue/attendance_tracker/blob/main/%E5%B1%8F%E5%B9%95%E6%88%AA%E5%9B%BE%202026-12-27%20075808.png" />
 日历：
 <img  alt="image" src="https://github.com/wuleitianxinjue/attendance_tracker/blob/main/%E5%B1%8F%E5%B9%95%E6%88%AA%E5%9B%BE%202026-12-27%20075818.png" />
+查询：
+<img  alt="image" src="https://github.com/wuleitianxinjue/attendance_tracker/blob/main/%E5%B1%8F%E5%B9%95%E6%88%AA%E5%9B%BE%202026-12-27%20075824.png" />
+设置：
+
 > 💡 建议在这里放 1~2 张截图：把「录入页」和「设置页」各截一张，放进仓库（比如 `screenshots/` 目录），然后把下面链接换掉，星标转化率会明显提升。
 
 ```html
